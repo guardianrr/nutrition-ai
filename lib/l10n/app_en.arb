@@ -1,0 +1,44 @@
+{
+  "@@locale": "en",
+  "appTitle": "Nutrition App",
+  "auth": {
+    "signIn": "Sign In",
+    "signUp": "Sign Up",
+    "email": "Email",
+    "password": "Password",
+    "forgotPassword": "Forgot Password?",
+    "noAccount": "Don't have an account?",
+    "haveAccount": "Already have an account?"
+  },
+  "onboarding": {
+    "welcome": "Welcome",
+    "skip": "Skip",
+    "next": "Next",
+    "getStarted": "Get Started"
+  },
+  "home": {
+    "title": "Home",
+    "today": "Today",
+    "captureMeal": "Capture Meal"
+  },
+  "mealCapture": {
+    "title": "Capture Meal",
+    "takePhoto": "Take Photo",
+    "selectFromGallery": "Select from Gallery"
+  },
+  "mealHistory": {
+    "title": "Meal History"
+  },
+  "dailySummary": {
+    "title": "Daily Summary"
+  },
+  "premium": {
+    "title": "Premium",
+    "subscribe": "Subscribe",
+    "restorePurchase": "Restore Purchase"
+  },
+  "settings": {
+    "title": "Settings",
+    "logout": "Logout"
+  }
+}
