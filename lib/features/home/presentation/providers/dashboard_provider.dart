@@ -6,6 +6,7 @@ import '../../domain/entities/daily_summary.dart';
 import '../../domain/entities/meal.dart';
 import '../../domain/repositories/dashboard_repository.dart';
 import '../../infrastructure/repositories/dashboard_repository_impl.dart';
+import '../../../../shared/analytics/analytics_service.dart';
 import '../../../../shared/supabase/supabase_service.dart';
 
 // Repository Provider
@@ -127,14 +128,29 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
         status: DashboardStatus.error,
         errorMessage: failure.message,
       ),
-      (createdMeal) {
+      (createdMeal) async {
         final updatedMeals = [createdMeal, ...state.meals];
         state = state.copyWith(
           meals: updatedMeals,
           status: DashboardStatus.loaded,
         );
+        await AnalyticsService.instance.capture(
+          'meal_created',
+          properties: {
+            'meal_type': createdMeal.mealType.name,
+            'has_photo': createdMeal.imageUrl != null,
+            'calorie_range': _calorieRange(createdMeal.calories),
+          },
+        );
       },
     );
+  }
+
+  String _calorieRange(int calories) {
+    if (calories < 300) return 'under_300';
+    if (calories < 600) return '300_to_599';
+    if (calories < 900) return '600_to_899';
+    return '900_or_more';
   }
 
   void clearError() {

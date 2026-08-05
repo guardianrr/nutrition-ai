@@ -13,7 +13,7 @@ class AppConfig {
   late final String firebaseAppId;
   late final String firebaseMessagingSenderId;
   late final String firebaseProjectId;
-  late final String posthogApiKey;
+  late final String posthogProjectToken;
   late final String posthogHost;
   late final String apiBaseUrl;
   late final int apiTimeout;
@@ -38,8 +38,8 @@ class AppConfig {
     _instance.firebaseAppId = dotenv.env['FIREBASE_APP_ID'] ?? '';
     _instance.firebaseMessagingSenderId = dotenv.env['FIREBASE_MESSAGING_SENDER_ID'] ?? '';
     _instance.firebaseProjectId = dotenv.env['FIREBASE_PROJECT_ID'] ?? '';
-    _instance.posthogApiKey = dotenv.env['POSTHOG_API_KEY'] ?? '';
-    _instance.posthogHost = dotenv.env['POSTHOG_HOST'] ?? 'https://app.posthog.com';
+    _instance.posthogProjectToken = dotenv.env['POSTHOG_PROJECT_TOKEN'] ?? '';
+    _instance.posthogHost = dotenv.env['POSTHOG_HOST'] ?? '';
     _instance.apiBaseUrl = dotenv.env['API_BASE_URL'] ?? '';
     _instance.apiTimeout = int.tryParse(dotenv.env['API_TIMEOUT'] ?? '30000') ?? 30000;
     _instance.enableAnalytics = dotenv.env['ENABLE_ANALYTICS']?.toLowerCase() == 'true';

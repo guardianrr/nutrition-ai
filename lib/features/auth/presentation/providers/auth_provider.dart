@@ -8,6 +8,7 @@ import '../../application/usecases/send_password_reset.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../infrastructure/repositories/auth_repository_impl.dart';
+import '../../../../shared/analytics/analytics_service.dart';
 import '../../../../shared/supabase/supabase_service.dart';
 
 // Repository Provider
@@ -87,6 +88,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final SignInWithApple _signInWithApple;
   final SendPasswordReset _sendPasswordReset;
   final AuthRepository _repository;
+  String? _identifiedUserId;
 
   AuthNotifier({
     required SignInWithEmail signInWithEmail,
@@ -108,56 +110,96 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   void _initAuthState() {
-    _repository.authStateChanges.listen((user) {
+    _repository.authStateChanges.listen((user) async {
       if (user != null) {
         state = state.copyWith(
           status: AuthStatus.authenticated,
           user: user,
         );
+        await _identifyUser(user);
       } else {
         state = state.copyWith(
           status: AuthStatus.unauthenticated,
           user: null,
         );
+        await _resetAnalyticsIdentity();
       }
     });
   }
 
+  Future<void> _identifyUser(User user) async {
+    if (_identifiedUserId == user.id) return;
+
+    if (_identifiedUserId != null) {
+      await AnalyticsService.instance.reset();
+    }
+
+    await AnalyticsService.instance.identifyUser(
+      user.id,
+      properties: {
+        if (user.email.isNotEmpty) r'$email': user.email,
+        if (user.displayName != null) r'$name': user.displayName!,
+      },
+    );
+    _identifiedUserId = user.id;
+  }
+
+  Future<void> _resetAnalyticsIdentity() async {
+    if (_identifiedUserId == null) return;
+
+    await AnalyticsService.instance.reset();
+    _identifiedUserId = null;
+  }
+
   Future<void> signInWithEmail(String email, String password) async {
     state = state.copyWith(status: AuthStatus.loading);
-    
+
     final result = await _signInWithEmail(AuthParams(email: email, password: password));
-    
+
     result.fold(
       (failure) => state = state.copyWith(
         status: AuthStatus.error,
         errorMessage: failure.message,
       ),
-      (user) => state = state.copyWith(
-        status: AuthStatus.authenticated,
-        user: user,
-      ),
+      (user) async {
+        state = state.copyWith(
+          status: AuthStatus.authenticated,
+          user: user,
+        );
+        await _identifyUser(user);
+        await AnalyticsService.instance.capture(
+          'user_signed_in',
+          properties: {'auth_method': 'email'},
+        );
+      },
     );
   }
 
   Future<void> registerWithEmail(String email, String password, {String? displayName}) async {
     state = state.copyWith(status: AuthStatus.loading);
-    
+
     final result = await _registerWithEmail(RegisterParams(
       email: email,
       password: password,
       displayName: displayName,
     ));
-    
+
     result.fold(
       (failure) => state = state.copyWith(
         status: AuthStatus.error,
         errorMessage: failure.message,
       ),
-      (user) => state = state.copyWith(
-        status: AuthStatus.authenticated,
-        user: user,
-      ),
+      (user) async {
+        state = state.copyWith(
+          status: AuthStatus.authenticated,
+          user: user,
+        );
+        await _identifyUser(user);
+        await AnalyticsService.instance.capture(
+          'user_registered',
+          properties: {'registration_method': 'email'},
+        );
+      },
     );
   }
 
@@ -188,41 +230,58 @@ class AuthNotifier extends StateNotifier<AuthState> {
         status: AuthStatus.error,
         errorMessage: failure.message,
       ),
-      (user) => state = state.copyWith(
-        status: AuthStatus.authenticated,
-        user: user,
-      ),
+      (user) async {
+        state = state.copyWith(
+          status: AuthStatus.authenticated,
+          user: user,
+        );
+        await _identifyUser(user);
+        await AnalyticsService.instance.capture(
+          'user_signed_in_with_google',
+          properties: {'auth_method': 'google'},
+        );
+      },
     );
   }
 
   Future<void> signInWithApple() async {
     state = state.copyWith(status: AuthStatus.loading);
-    
+
     final result = await _signInWithApple();
-    
+
     result.fold(
       (failure) => state = state.copyWith(
         status: AuthStatus.error,
         errorMessage: failure.message,
       ),
-      (user) => state = state.copyWith(
-        status: AuthStatus.authenticated,
-        user: user,
-      ),
+      (user) async {
+        state = state.copyWith(
+          status: AuthStatus.authenticated,
+          user: user,
+        );
+        await _identifyUser(user);
+        await AnalyticsService.instance.capture(
+          'user_signed_in_with_apple',
+          properties: {'auth_method': 'apple'},
+        );
+      },
     );
   }
 
   Future<void> sendPasswordReset(String email) async {
     state = state.copyWith(status: AuthStatus.loading);
-    
+
     final result = await _sendPasswordReset(email);
-    
+
     result.fold(
       (failure) => state = state.copyWith(
         status: AuthStatus.error,
         errorMessage: failure.message,
       ),
-      (_) => state = state.copyWith(status: AuthStatus.initial),
+      (_) async {
+        state = state.copyWith(status: AuthStatus.initial);
+        await AnalyticsService.instance.capture('password_reset_requested');
+      },
     );
   }
 

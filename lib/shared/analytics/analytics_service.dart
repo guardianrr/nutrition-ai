@@ -1,12 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:posthog_flutter/posthog_flutter.dart';
+
 import '../../core/config/app_config.dart';
 
 class AnalyticsService {
   static AnalyticsService? _instance;
-  
-  late final Posthog _posthog;
 
   AnalyticsService._internal();
+
+  final Posthog _posthog = Posthog();
+  bool _isInitialized = false;
 
   static AnalyticsService get instance {
     _instance ??= AnalyticsService._internal();
@@ -14,25 +17,66 @@ class AnalyticsService {
   }
 
   static Future<void> initialize() async {
-    // PostHog initialization - simplified for now
-    // TODO: Configure properly with actual credentials
-    _instance = AnalyticsService._internal();
-    _instance!._posthog = Posthog();
+    final analytics = instance;
+    final config = AppConfig.instance;
+
+    if (config.posthogProjectToken.isEmpty) {
+      if (kDebugMode) {
+        throw StateError(
+          'POSTHOG_PROJECT_TOKEN variable required by PostHog is missing or '
+          'un-configured, this causes events to be silently missed. This '
+          'error stops appearing once POSTHOG_PROJECT_TOKEN is configured',
+        );
+      }
+      return;
+    }
+
+    if (config.posthogHost.isEmpty) {
+      if (kDebugMode) {
+        throw StateError(
+          'POSTHOG_HOST variable required by PostHog is missing or '
+          'un-configured, this causes events to be silently missed. This '
+          'error stops appearing once POSTHOG_HOST is configured',
+        );
+      }
+      return;
+    }
+
+    final postHogConfig = PostHogConfig(config.posthogProjectToken);
+    postHogConfig.host = config.posthogHost;
+    postHogConfig.debug = kDebugMode;
+
+    await analytics._posthog.setup(postHogConfig);
+    analytics._isInitialized = true;
   }
 
-  void trackEvent(String eventName, {Map<String, dynamic>? properties}) {
-    // TODO: Implement tracking when properly configured
+  Future<void> capture(
+    String eventName, {
+    Map<String, Object>? properties,
+  }) async {
+    if (!_isInitialized) return;
+
+    await _posthog.capture(
+      eventName: eventName,
+      properties: properties,
+    );
   }
 
-  void identifyUser(String userId, {Map<String, dynamic>? properties}) {
-    // TODO: Implement identification when properly configured
+  Future<void> identifyUser(
+    String userId, {
+    Map<String, Object>? properties,
+  }) async {
+    if (!_isInitialized) return;
+
+    await _posthog.identify(
+      userId: userId,
+      userProperties: properties,
+    );
   }
 
-  void reset() {
-    // TODO: Implement reset when properly configured
-  }
+  Future<void> reset() async {
+    if (!_isInitialized) return;
 
-  void screen(String screenName) {
-    // TODO: Implement screen tracking when properly configured
+    await _posthog.reset();
   }
 }
