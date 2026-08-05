@@ -38,11 +38,7 @@ void main() async {
     }
   }
   
-  try {
-    await AnalyticsService.initialize();
-  } catch (e) {
-    if (kDebugMode) print('Analytics initialization failed: $e');
-  }
+  await AnalyticsService.initialize();
 
   runApp(
     const ProviderScope(

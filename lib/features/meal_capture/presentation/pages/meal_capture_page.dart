@@ -10,6 +10,7 @@ import '../../application/usecases/upload_meal_image.dart';
 import '../../domain/repositories/image_upload_repository.dart';
 import '../../infrastructure/repositories/image_upload_repository_impl.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../shared/analytics/analytics_service.dart';
 
 class MealCapturePage extends ConsumerStatefulWidget {
   const MealCapturePage({super.key});
@@ -89,6 +90,10 @@ class _MealCapturePageState extends ConsumerState<MealCapturePage>
           _selectedImage = File(image.path);
           _errorMessage = null;
         });
+        await AnalyticsService.instance.capture(
+          'meal_photo_selected',
+          properties: {'source': source.name},
+        );
       }
     } catch (e) {
       setState(() {
